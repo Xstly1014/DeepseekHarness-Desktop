@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-exe/
+dist-exe-staging/
+
+# Electron-builder artifacts
+*.exe.blockmap
+builder-debug.yml
+latest.yml
+win-unpacked/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/

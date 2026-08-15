@@ -1,0 +1,16 @@
+{
+  "name": "@deepseek-ai/dsh-web-pkg",
+  "version": "0.1.0-rc.5",
+  "private": true,
+  "description": "Deploy root for the Yuuki-Code single-file dsh web executable. Mirrors python/sdk-runtime: a pure dependency manifest whose closure is what the exe bundles. The CLI bin (@deepseek-ai/dsh/lib/bin.js) is the packaged entry; the web profile self-seeds into $DSH_HOME on first boot.",
+  "dependencies": {
+    "@deepseek-ai/dsh": "workspace:^",
+    "@deepseek-ai/dsh-base": "workspace:^",
+    "@deepseek-ai/dsh-web-app": "workspace:^",
+    "@deepseek-ai/dsh-host-webserver": "workspace:^",
+    "@deepseek-ai/dsh-host-frontend-static": "workspace:^",
+    "@deepseek-ai/dsh-host-apiproxy": "workspace:^",
+    "@deepseek-ai/cosmokit": "workspace:^",
+    "@deepseek-ai/schemastery": "workspace:^"
+  }
+}

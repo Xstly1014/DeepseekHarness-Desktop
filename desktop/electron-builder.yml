@@ -1,0 +1,34 @@
+appId: com.yuukicode.desktop
+productName: Yuuki-Code
+copyright: Copyright © 2026 Yuuki-Code
+icon: assets/icon.ico
+directories:
+  output: dist
+  buildResources: build
+files:
+  - src/**
+  - assets/**
+  - package.json
+# Folder sidecar: a self-contained node_modules closure + bundled node.exe
+# (built by desktop/scripts/build-closure.ts --closure-only). Shipped as an extra
+# resource dir and spawned as a sidecar by src/main.js.
+extraResources:
+  - from: ../dist-exe/dsh-runtime
+    to: dsh-runtime
+win:
+  target: nsis
+  artifactName: Yuuki-Code-Setup-${version}.${ext}
+  sign: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Yuuki-Code
+# Auto-update feed: GitHub Releases of THIS repo (DeepseekHarness-Desktop).
+# electron-updater reads the baked `publish` config; the repo below must match
+# the release source (the dsh-v* tag is pushed here, so the Release lives here).
+publish:
+  - provider: github
+    owner: Xstly1014
+    repo: DeepseekHarness-Desktop

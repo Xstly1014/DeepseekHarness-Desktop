@@ -1,0 +1,93 @@
+name: Release Yuuki-Code Desktop
+
+# Trigger: push a `dsh-v*` tag (e.g. dsh-v0.1.0) OR run manually.
+# Result: a Windows NSIS installer + auto-update artifacts (latest.yml / blockmap)
+# published to THIS repo's GitHub Release (DeepseekHarness-Desktop).
+#
+# Architecture: this repo (DeepseekHarness-Desktop) is a *standalone* desktop
+# wrapper. The workflow clones the harness (DeepseekHarness-), copies desktop/
+# into it via setup.mjs, builds the folder-sidecar closure, then packages NSIS.
+# The harness repo itself is never modified.
+
+on:
+  push:
+    tags:
+      - 'dsh-v*'
+  workflow_dispatch:
+    inputs:
+      harness_ref:
+        description: 'DeepseekHarness- ref to build against (branch/tag/sha)'
+        required: false
+        default: 'master'
+
+permissions:
+  contents: write # electron-builder uploads assets to this repo's Release.
+
+jobs:
+  build-windows:
+    name: Build Windows NSIS
+    runs-on: windows-latest
+    env:
+      HARNESS_REPO: Xstly1014/DeepseekHarness-
+      # The ref of THIS repo that triggered the run (the dsh-v* tag).
+      DESKTOP_REF: ${{ github.ref }}
+    steps:
+      - name: Checkout desktop wrapper (this repo, at the tag)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Clone harness (DeepseekHarness-)
+        shell: bash
+        run: |
+          REF="${{ github.event.inputs.harness_ref || 'master' }}"
+          echo "Cloning harness ref: $REF"
+          git clone --depth 1 --branch "$REF" "https://github.com/${HARNESS_REPO}.git" _harness
+
+      - name: Wire desktop/ into harness (no workspace edit → frozen lockfile stays valid)
+        shell: bash
+        run: node setup.mjs _harness --no-workspace
+
+      - name: Install harness workspace deps
+        working-directory: _harness
+        run: pnpm install --frozen-lockfile
+
+      - name: Build harness lib + web frontend
+        working-directory: _harness
+        run: pnpm run build
+
+      - name: Build folder sidecar closure (dist-exe/dsh-runtime)
+        working-directory: _harness
+        # --closure-only: copy the already-linked root node_modules (the tree
+        # `dsh web` boots from) and backfill runtime-imported @deepseek-ai/*
+        # packages. --skip-build because the previous step already built. We do
+        # NOT set CI=true (avoids pnpm's pre-run install --production deps check
+        # that re-runs the root lefthook postinstall and aborts the build).
+        run: pnpm exec tsx desktop/scripts/build-closure.ts --closure-only --skip-build
+        env:
+          npm_config_verify_deps_before_run: false
+          CI: "false"
+
+      - name: Install desktop deps
+        working-directory: _harness/desktop
+        run: npm install
+
+      - name: Package + publish NSIS (electron-builder)
+        working-directory: _harness/desktop
+        # electron-builder.yml has publish: github (owner/repo = DeepseekHarness-Desktop).
+        # --publish always pushes the installer + latest.yml/blockmap to the
+        # current tag's GitHub Release in THIS repo.
+        run: npm run dist:win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
